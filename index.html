@@ -107,7 +107,7 @@ function parse(j){
     if(!H&&/^(shed|roof|garage|garages|hut)$/.test(t.building))H=2.8+h*.5;
     if(!H){let A=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];A+=p[i][0]*q[1]-q[0]*p[i][1]}A/=2;
       H=/church|chapel/.test(t.building)||t.amenity==='place_of_worship'?11:A<25?2.7:A<60?3.9:h<.45?3.9:h<.92?7.1:10.3}
-    blds.push({p,holes,roof:bridge(p,holes),H,h,name:t.name,low:/^(shed|roof|garage|garages|hut|construction|grandstand)$/.test(t.building),church:/church|chapel/.test(t.building)||t.amenity==='place_of_worship'})};
+    blds.push({id,p,holes,roof:bridge(p,holes),H,h,name:t.name,low:/^(shed|roof|garage|garages|hut|construction|grandstand)$/.test(t.building),church:/church|chapel/.test(t.building)||t.amenity==='place_of_worship'})};
   const area=(p,t)=>{let k=null;
     if(/^(park|garden|playground)$/.test(t.leisure)||/^(grass|village_green|recreation_ground|flowerbed)$/.test(t.landuse))k='green';
     else if(t.leisure==='pitch')k='pitch';else if(t.landuse==='cemetery'||t.amenity==='grave_yard')k='cem';
@@ -194,6 +194,78 @@ function addSeg(a,b){const s=[a[0],a[1],b[0],b[1]],x0=floor((min(a[0],b[0])-1)/G
 const cross=(a,b,c,d)=>{const r=(b[0]-a[0]),s=(b[1]-a[1]),u=d[0]-c[0],v=d[1]-c[1],q=r*v-s*u;if(abs(q)<1e-9)return-1;
   const t=((c[0]-a[0])*v-(c[1]-a[1])*u)/q,w=((c[0]-a[0])*s-(c[1]-a[1])*r)/q;return t>=0&&t<=1&&w>=0&&w<=1?t:-1};
 
+/* Il castello baronale, modellato su foto e vista satellitare.
+   Assi locali in metri: u lungo la facciata (da nord a sud), v verso l'interno. */
+function castle(w,shade){
+  const A=[-322.4,-15.4],U=[.2854,.9584],W=(u,v)=>[A[0]+u*U[0]-v*U[1],A[1]+u*U[1]+v*U[0]];
+  const stone=hex('#c9b794'),trim=hex('#ddd0b2'),moss=hex('#8f8567'),red=hex('#6b1f22'),wood=hex('#3a2a20'),dark=hex('#231f1c'),roof=hex('#a79c88');
+  const quadr=(u0,u1,v0,v1)=>{const p=[W(u0,v0),W(u1,v0),W(u1,v1),W(u0,v1)];let a=0;for(let i=0;i<4;i++){const q=p[(i+1)%4];a+=p[i][0]*q[1]-q[0]*p[i][1]}return a<0?p.reverse():p};
+  const bx=(u0,u1,v0,v1,y0,y1,c,st)=>{const p=quadr(u0,u1,v0,v1);for(let i=0;i<4;i++){const a=p[i],b=p[(i+1)%4];
+    if(st){const l=hypot(b[0]-a[0],b[1]-a[1]),n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l];for(const[q,y,s]of[[a,y0,0],[b,y0,l],[b,y1,l],[a,y0,0],[b,y1,l],[a,y1,0]])w.v(q[0],y,q[1],n,c,s,-st,.37)}
+    else w.wall(a,b,y0,y1,c)}w.poly(p,y1,st?roof:c)};
+  // corpo con parapetto e cornicione
+  const mass=(u0,u1,v0,v1,H,cor)=>{bx(u0,u1,v0,v1,0,H-.5,stone,H);const k=.35;
+    for(const[a,b,c,d]of[[u0,u1,v0,v0+k],[u0,u1,v1-k,v1],[u0,u0+k,v0,v1],[u1-k,u1,v0,v1]])bx(a,b,c,d,H-.5,H,stone,H);
+    if(cor)for(const[g,y,h]of[[.16,H-.42,.16],[.32,H-.26,.16],[.42,H-.1,.14]])for(const[a,b,c,d]of[[u0-g,u1+g,v0-g,v0+.3],[u0-g,u1+g,v1-.3,v1+g],[u0-g,u0+.3,v0,v1],[u1-.3,u1+g,v0,v1]])bx(a,b,c,d,y,y+h,y>H-.2?moss:trim);
+    shade(quadr(u0,u1,v0,v1),H)};
+  const H=13;
+  mass(0,36.4,0,9.2,H,true);          // corpo della facciata
+  mass(9,20.3,9.2,19,10.4);           // ala tra i cortili
+  mass(9,43.2,19,28.3,10.4);          // ala ovest
+  mass(0,9,9.2,21.6,6.4);             // ala nord bassa, con terrazza
+  mass(36.4,43.1,0,19,6.6);           // ala sud bassa
+  // facce: s lungo la parete, d quanto sporge
+  const F={E:(s0,s1,d0,d1)=>[s0,s1,-d1,-d0],N:(s0,s1,d0,d1,o=0)=>[o-d1,o-d0,s0,s1],S:(s0,s1,d0,d1,o=0)=>[o+d0,o+d1,s0,s1],W:(s0,s1,d0,d1,o=0)=>[s0,s1,o+d0,o+d1]};
+  const on=(k,o)=>(s0,s1,d0,d1,y0,y1,c)=>bx(...F[k](s0,s1,d0,d1,o),y0,y1,c);
+  const win=(P,s,y,ww=1.35,hh=2.35,sh=red)=>{const a=s-ww/2,b=s+ww/2;
+    P(a,b,-.1,.03,y,y+hh,sh);P(s-.03,s+.03,0,.05,y,y+hh,dark);
+    for(let i=1;i<9;i++)P(a+.08,b-.08,0,.045,y+hh*i/9,y+hh*i/9+.03,MIXR(sh,dark,.5));
+    P(a-.28,a,-.1,.13,y-.05,y+hh+.28,trim);P(b,b+.28,-.1,.13,y-.05,y+hh+.28,trim);P(a,b,-.1,.13,y+hh,y+hh+.28,trim);
+    P(a-.36,b+.36,-.1,.22,y-.24,y-.05,trim);
+    P(a-.3,b+.3,-.1,.16,y+hh+.28,y+hh+.55,stone);P(a-.45,b+.45,-.1,.34,y+hh+.55,y+hh+.68,trim);P(a-.52,b+.52,-.1,.42,y+hh+.68,y+hh+.78,moss)};
+  const hole=(P,s,y,ww=.7,hh=.9)=>{P(s-ww/2-.14,s+ww/2+.14,-.1,.06,y-.14,y+hh+.14,trim);P(s-ww/2,s+ww/2,-.1,.09,y,y+hh,dark);for(const k of[-.17,0,.17])P(s+k*ww/.7-.02,s+k*ww/.7+.02,0,.12,y,y+hh,[.12,.12,.13])};
+  const E=on('E'),at=t=>36.4*(1-t);    // t: frazione della facciata da sinistra, misurata sulla foto
+  for(const t of[.097,.25,.40,.54,.752,.889])win(E,at(t),6.75);
+  for(const t of[.40,.655,.885])hole(E,at(t),3.5);
+  for(const t of[.097,.253,.40,.525,.72,.873]){E(at(t)-.17,at(t)+.17,0,.05,H-1.05,H-.75,dark);E(at(t)-.1,at(t)+.1,0,.4,H-1.09,H-1,trim)}
+  E(0,36.4,-.05,.07,6.25,6.4,trim);
+  // cantonali
+  for(const[a,b]of[[0,.75],[35.65,36.4]])for(let i=0;i<19;i++){const k=i%2?.28:0;E(a?a+k:a,a?b:b-k,-.05,.05,i*.66+.02,i*.66+.62,trim)}
+  // portale ad arco con bugne sporgenti
+  const pc=at(.25),R=1.5,sp=2.45,q=(s,y,d)=>{const p=W(s,-d);return[p[0],y,p[1]]},nE=[U[1],0,-U[0]];
+  E(pc-R,pc+R,-.1,.03,0,sp,wood);
+  for(let i=0;i<14;i++){const a=PI*i/14,b=PI*(i+1)/14,k=[q(pc,sp,.03),q(pc+cos(a)*R,sp+sin(a)*R,.03),q(pc+cos(b)*R,sp+sin(b)*R,.03)];for(const p of k)w.v(...p,nE,wood)}
+  E(pc-.03,pc+.03,0,.07,0,sp+R,dark);for(const y of[.5,1.3,2.1,2.9])E(pc-R*.86,pc+R*.86,0,.06,y,y+.07,MIXR(wood,dark,.6));
+  for(let i=0;i<5;i++){const d=i%2?.2:.34,x=i%2?.62:.8;E(pc-R-x,pc-R,-.1,d,i*.49+.02,i*.49+.46,trim);E(pc+R,pc+R+x,-.1,d,i*.49+.02,i*.49+.46,trim)}
+  for(let i=0;i<11;i++){const g=.02,a=PI*i/11+g,b=PI*(i+1)/11-g,o=i%2?R+.62:R+.85,d=i===5?.46:i%2?.2:.34,P=(t,r,e)=>q(pc+cos(t)*r,sp+sin(t)*r,e),
+      f=[P(a,R,d),P(b,R,d),P(b,o,d),P(a,o,d)],z=[P(a,R,-.05),P(b,R,-.05),P(b,o,-.05),P(a,o,-.05)],m=(a+b)/2;
+    w.quad(...f,nE,trim);const T=[U[0],0,U[1]],nr=k=>[cos(m)*k*T[0],sin(m)*k,cos(m)*k*T[2]];
+    w.quad(f[0],f[1],z[1],z[0],nr(-1),MIXR(trim,dark,.25));w.quad(f[3],f[2],z[2],z[3],nr(1),trim);
+    w.quad(f[1],f[2],z[2],z[1],nr(.5),MIXR(trim,dark,.15));w.quad(f[0],f[3],z[3],z[0],nr(.5),MIXR(trim,dark,.15))}
+  E(pc-3.1,pc+3.1,0,.5,0,.12,trim);
+  // comignolo
+  const cu=1.3;bx(cu-.62,cu+.62,.9,2.1,H-.5,H+.5,trim);bx(cu-.45,cu+.45,1.05,1.95,H+.5,H+3.1,trim);bx(cu-.58,cu+.58,.92,2.08,H+3.1,H+3.3,moss);bx(cu-.3,cu+.3,1.2,1.8,H+3.3,H+3.8,trim);
+  // lato nord: corpo alto, ala bassa con le porte, torre d'angolo
+  const blue=hex('#3d4a5c'),N=on('N',0);win(N,4.6,6.75,1.3,2.3,blue);hole(N,4.6,3.6);N(3.95,5.25,-.1,.04,0,2.3,wood);
+  for(const v of[11.6,14.9,18.2]){N(v-.55,v+.55,-.1,.05,0,2.35,v<14?hex('#a8702f'):wood);N(v-.72,v-.55,-.1,.08,0,2.5,trim);N(v+.55,v+.72,-.1,.08,0,2.5,trim);N(v-.72,v+.72,-.1,.08,2.35,2.55,trim);hole(N,v,3.3,.6,.85)}
+  const tu0=-2,tu1=4.6,tv0=21.6,tv1=27.9,TH=15.2;
+  bx(tu0,tu1,tv0,tv1,0,TH-2.2,stone,TH);bx(tu0-.55,tu1+.55,tv0-.55,tv1+.55,TH-1.35,TH-.45,stone,TH);bx(tu0-.62,tu1+.62,tv0-.62,tv1+.62,TH-1.42,TH-1.3,trim);
+  for(const[a,b,c,d]of[[tu0-.55,tu1+.55,tv0-.55,tv0-.15],[tu0-.55,tu1+.55,tv1+.15,tv1+.55],[tu0-.55,tu0-.15,tv0-.55,tv1+.55],[tu1+.15,tu1+.55,tv0-.55,tv1+.55]])bx(a,b,c,d,TH-.45,TH,stone,TH);
+  bx(tu0,tu1,tv0,tv1,TH-2.2,TH-1.42,MIXR(stone,dark,.35));
+  const corb=(u,v,a,b)=>{bx(u-a*.6,u+a*.6,v-b*.6,v+b*.6,TH-2.3,TH-1.9,trim);bx(u-a,u+a,v-b,v+b,TH-1.9,TH-1.42,trim)};
+  for(let i=0;i<11;i++){const u=tu0+.2+i*(tu1-tu0-.4)/10,v=tv0+.2+i*(tv1-tv0-.4)/10;corb(u,tv0-.2,.17,.38);corb(u,tv1+.2,.17,.38);corb(tu0-.2,v,.38,.17);corb(tu1+.2,v,.38,.17)}
+  shade(quadr(tu0,tu1,tv0,tv1),TH);
+  const TN=on('N',tu0),TW=on('W',tv1),tm=(tv0+tv1)/2;win(TN,tm,7.4,1.15,2.7,blue);hole(TN,tm+.6,3.7,.75,1);TN(tm+.05,tm+1.15,-.1,.05,0,2.7,dark);win(TW,1.3,7.4,1.15,2.7,blue);
+  // lato sud e ovest
+  const S=on('S',36.4),S2=on('S',43.1);win(S,4.6,8.3,1.2,2.1,blue);for(const v of[4,9.5,15])hole(S2,v,3.2);
+  const O=on('W',28.3);for(const u of[13,20,27,34,40])win(O,u,6.2,1.2,2.1,blue);
+  // cortile
+  const CW=on('W',9.2);for(const u of[23,27.5,32])win(CW,u,6.75,1.2,2.2,blue);
+  // lampioni a due globi e panchine sul lato della piazza
+  const iron=hex('#59605f'),glow=[1.05,1.04,.98];
+  for(const u of[7,17.5,28]){const v=-10.6;bx(u-.2,u+.2,v-.2,v+.2,0,.5,iron);bx(u-.05,u+.05,v-.05,v+.05,.5,4.1,iron);bx(u-.65,u+.65,v-.035,v+.035,3.85,3.92,iron);for(const k of[-.65,.65]){const p=W(u+k,v);w.ball(p[0],3.62,p[1],.24,glow)}}
+  for(const u of[12,23]){const v=-9.9;bx(u-.95,u+.95,v-.22,v+.22,.42,.48,wood);bx(u-.95,u+.95,v-.26,v-.2,.62,.9,wood);for(const k of[-.75,.75])bx(u+k-.04,u+k+.04,v-.2,v+.2,0,.42,iron)}
+}
 let mGround,mShadow,mWorld;
 function build(){
   const g=new Mesh,sh=new Mesh,w=new Mesh;
@@ -218,7 +290,9 @@ function build(){
   const sx=-SUN[0]/SUN[1],sz=-SUN[2]/SUN[1];
   const shade=(p,H)=>{const dx=sx*H,dz=sz*H;sh.poly(p,0,[0,0,0],dx,dz);
     for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];sh.quad([a[0],0,a[1]],[b[0],0,b[1]],[b[0]+dx,0,b[1]+dz],[a[0]+dx,0,a[1]+dz],UP,[0,0,0])}};
-  for(const b of blds){const c=PAL[floor(b.h*997)%PAL.length],n=b.p.length;
+  for(const b of blds){
+    if(b.id===6284932){for(const R of[b.p,...b.holes])for(let i=0;i<R.length;i++){const p=R[i],q=R[(i+1)%R.length];if(!open(p,q))addSeg(p,q)}castle(w,shade);continue}
+    const c=PAL[floor(b.h*997)%PAL.length],n=b.p.length;
     for(const R of[b.p,...b.holes])for(let i=0;i<R.length;i++){const p=R[i],q=R[(i+1)%R.length];w.wall(p,q,0,b.H,c,b.church||b.low?0:1,b.h);if(!open(p,q))addSeg(p,q)}
     w.poly(b.roof,b.H-.45,MIXR(c,[.72,.66,.58],.45));                       // terrazza
     for(const R of[b.p,...b.holes])for(let i=0;i<R.length;i++)w.wall(R[(i+1)%R.length],R[i],b.H-.45,b.H,MIXR(c,[.6,.55,.5],.25)); // parapetto
@@ -260,6 +334,12 @@ function initGL(){
      if(f<.5&&r<.45){if(x<.62&&v<2.45)c=mix(c,vec3(.86,.82,.74),near);if(x<.5&&v<2.3)c=mix(c,sh*(.85+.15*step(.04,x)),near);}
      else if(r<.93){if(x<.62&&v>.95&&v<2.45)c=mix(c,vec3(.93,.9,.84),near);if(x<.5&&v>1.05&&v<2.35)c=mix(c,r<.65?sh*(.88+.12*step(.5,fract(v*7.))):vec3(.36,.46,.55),near);}
     }}
+   if(vw.y<0.){float near=1.-smoothstep(45.,130.,d),f=floor(y/.27),o=vw.x/.5+.5*mod(f,2.)+h(f)*.4,i=floor(o),r=h(i*1.7+f*57.+vw.z*13.),r2=h(i+f*31.);
+    vec2 e=vec2(fract(o)*.5,fract(y/.27)*.27);float j=step(.022,e.x)*step(.022,e.y),t=y/-vw.y;
+    float st=h(floor(vw.x/.8))*.6+h(floor(vw.x/.27))*.4,dark=smoothstep(.35,1.,t+st*.28)*(.55+.45*st);
+    c*=mix(vec3(1.12,1.07,1.),vec3(.7,.73,.8),dark);
+    c*=mix(1.,(.9+.2*r)*mix(.8,1.,j)*(r2>.94?.8:1.),near);
+    c*=mix(1.,.8,smoothstep(.9,.0,y));}
    c*=lit;c=mix(c,vec3(${FOG}),smoothstep(140.,480.,d));gl_FragColor=vec4(c,A);}`));
   ['p','n','c','w'].forEach((a,i)=>gl.bindAttribLocation(P,i,a));gl.linkProgram(P);gl.useProgram(P);
   for(const u of 'VMETA')U[u]=gl.getUniformLocation(P,u);
@@ -433,6 +513,7 @@ function paint(c,s,lab){ // c già traslato: disegna in metri*s
   for(const r of roads){path(r.p);c.strokeStyle=r.car?(r.k==='track'?'#d9c491':'#fff'):'#d6b9a0';c.lineWidth=max(1,r.w*s);c.stroke()}
   c.fillStyle='#c9b8a8';for(const b of blds){c.beginPath();for(const R of[b.p,...b.holes]){R.forEach((q,i)=>i?c.lineTo(q[0]*s,q[1]*s):c.moveTo(q[0]*s,q[1]*s));c.closePath()}c.fill('evenodd')}
   if(!lab)return;
+  if(blds.some(b=>b.id===6284932)){c.font='700 12px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#fff';c.strokeText('Castello',-330*s,-4*s);c.fillStyle='#8a2f1d';c.fillText('Castello',-330*s,-4*s)}
   c.font='600 11px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;const put=[];
   for(const nm of names){let b=null;for(const r of roads)if(r.name===nm)for(let i=0;i+1<r.p.length;i++){const a=r.p[i],q=r.p[i+1],l=hypot(q[0]-a[0],q[1]-a[1]);if(!b||l>b.l)b={l,x:(a[0]+q[0])/2*s,y:(a[1]+q[1])/2*s,t:atan2(q[1]-a[1],q[0]-a[0])}}
     if(put.some(p=>abs(p.x-b.x)<46&&abs(p.y-b.y)<13))continue;put.push(b);
