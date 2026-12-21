@@ -1,0 +1,28 @@
+# Battute dei passanti, una per riga. Le righe con # sono ignorate.
+# Modificale pure: il gioco le rilegge a ogni avvio.
+
+[saluti]
+Bongiornu!
+Uè, addò sta vai?
+A ci appartieni?
+Ce sta faci?
+Statti bbuenu!
+Salutami a màmmita!
+Ha' mangiatu?
+Stoc'a vau alla chiazza.
+Ce cautu ca faci osci!
+Crai chiovi, sicuru.
+Mena, ca è tardu!
+L'uegghiu nuestru è lu megghiu!
+No tinimu 'na lira mancu cu chiancimu.
+Sant'Elia nuestru, pènsici tu!
+Osci no tegnu gana ti fatiari.
+Stoc'a spettu a mugghièrima.
+
+[auto]
+Va' chianu cu 'sta màchina!
+Uè, addò sta curri?
+Ma ci ti l'ha data la patenti?
+Madonna mia, pi picca no mi pigghiavi!
+Lèviti ti 'nanzi!
+Bella 'sta Panda!
