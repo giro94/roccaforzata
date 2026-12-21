@@ -4,13 +4,20 @@ Giochino per telefono: cammina e guida per le vie di Roccaforzata (TA). WebGL pu
 
 - `index.html`: il gioco
 - `map.json`: la mappa del paese, da OpenStreetMap
+- `rilievo.json`: le quote reali del terreno (10 m di passo in paese, 100 m intorno)
 - `frasi.txt`: le battute dei passanti, modificabili a mano
 - `aggiorna_mappa.py`: rigenera `map.json` con i dati più recenti
 
-Strade, edifici e nomi delle vie vengono da OpenStreetMap. Se un edificio non ha l'altezza nei dati, il gioco la sceglie da solo; colori e finestre sono di fantasia, e il terreno è piatto.
+## Quanto è fedele
 
-Il castello è modellato a mano (funzione `castle`) da fotografie, dalla descrizione del Comune e dalla vista satellitare. Le altezze e la posizione della torre sono stimate.
+- **Dai dati:** strade, nomi, sagome degli edifici e quote del terreno.
+- **Modellati a mano da fotografie:** castello, piazza, facciate attorno alla piazza e in Via Roma, chiesa con i campanili, casa di Via delle Magnolie 19. Misure e dettagli sono stimati.
+- **Inventati ma verosimili:** le facciate di tutte le altre case.
+- Attorno alla piazza il rilievo è stato ritoccato di circa un metro per ottenere la terrazza che si vede nelle foto.
+
+Per aggiungere facciate reali: elenco `CUSTOM` in `index.html`.
 
 Per provarlo in locale: `python3 -m http.server`, poi apri `http://localhost:8000`.
 
 Dati mappa © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licenza ODbL.
+Quote: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, AWS Open Data), che includono SRTM (USGS/NASA) ed EU-DEM, prodotto con finanziamento dell'Unione europea nell'ambito di Copernicus.
