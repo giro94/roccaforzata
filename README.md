@@ -12,7 +12,7 @@ Giochino per telefono: cammina e guida per le vie di Roccaforzata (TA). WebGL pu
 
 - **Dai dati:** strade, nomi, sagome degli edifici e quote del terreno.
 - **Modellati a mano da fotografie:** castello, piazza, facciate attorno alla piazza e in Via Roma, chiesa con i campanili, casa di Via delle Magnolie 19. Misure e dettagli sono stimati.
-- **Parco Madonna della Camera:** pini, vialetti, muretto e ringhiera da foto e satellite; varchi, tavoli e panchine sono stimati. La pizzica è un'invenzione.
+- **Parco Madonna della Camera:** pini, vialetti, cancelli, recinzione, pizzeria con portico e tettoia, tavoli e lampioni da foto della strada e satellite; giochi, lato sud e interni sono stimati. La pizzica è un'invenzione, il tamburello è sintetizzato dal gioco.
 - **Inventati ma verosimili:** le facciate di tutte le altre case.
 - Attorno alla piazza il rilievo è stato ritoccato di circa un metro per ottenere la terrazza che si vede nelle foto.
 
