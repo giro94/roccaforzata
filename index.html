@@ -37,6 +37,8 @@ button:focus-visible{outline:3px solid #ffb21e;outline-offset:2px}
 #speed{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--b));font-weight:700;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 3px #000a}
 .say{position:fixed;left:0;top:0;max-width:210px;width:max-content;background:#fff;color:#1d2530;padding:8px 12px;border-radius:14px;font-size:15px;line-height:1.25;font-weight:600;box-shadow:0 2px 6px #0004;pointer-events:none}
 .say:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid #0000;border-bottom:0;border-top-color:#fff}
+#brano{position:fixed;left:8px;bottom:calc(24px + var(--b));max-width:calc(100% - 130px);font-size:11px;line-height:1.35;color:#fff;text-shadow:0 1px 2px #000c}
+#brano a{color:inherit}
 #osm{position:fixed;left:8px;bottom:calc(4px + var(--b));font-size:11px;color:#fff;text-shadow:0 1px 2px #000c;text-decoration:none}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding:24px 24px calc(48px + var(--b));background:linear-gradient(#0000 25%,#14233dcc 80%);color:#fff}
 #start h1{align-self:flex-start;font-size:clamp(24px,7.6vw,44px);line-height:1.1;padding:12px 16px;margin:3px}
@@ -63,6 +65,7 @@ button:focus-visible{outline:3px solid #ffb21e;outline-offset:2px}
   <button id="jump" class="rb">Salta</button>
   <button id="gas" class="rb hide">Gas</button>
   <button id="brake" class="rb hide">Freno</button>
+  <div id="brano" class="hide">♪ <a href="https://archive.org/details/jamendo-282058" target="_blank" rel="noopener">Pizzica di Cosimino</a>, Piccola Orchestra Popolare Cantodinizio, <a href="https://creativecommons.org/licenses/by/3.0/deed.it" target="_blank" rel="noopener">CC BY 3.0</a></div>
   <div id="speed"></div>
 </div>
 <div id="map" class="hide">
@@ -950,24 +953,18 @@ function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;let 
   }else{camYaw+=dt*.12;pizzica(dt)}
   render(dt);if(playing)bubbles()}
 
-/* ---------- Tamburello: sintetizzato, a tempo coi passi, piu' forte avvicinandosi ---------- */
-let AC=null,uscita=null,fianco=null,rumore=null,muto=false,terz=null;try{muto=localStorage.getItem('rocca-muto')==='1'}catch(e){}
-const TERZ=2/3.5/3; // durata di una terzina: una battuta ogni due saltelli
-function audioVia(){try{if(!AC){const K=window.AudioContext||window.webkitAudioContext;if(!K)return;AC=new K;uscita=AC.createGain();uscita.gain.value=0;const c=AC.createDynamicsCompressor();fianco=AC.createStereoPanner?AC.createStereoPanner():null;if(fianco){uscita.connect(fianco);fianco.connect(c)}else uscita.connect(c);c.connect(AC.destination);
-    rumore=AC.createBuffer(1,AC.sampleRate/2|0,AC.sampleRate);const d=rumore.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(AC.state!=='running')AC.resume()}catch(e){AC=null}}
-function colpo(t,k,v,dest=uscita,C=AC){const env=(a,d,p)=>{const g=C.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(max(.0002,a*v),t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(p||dest);return g},
-    ns=(f,q,a,d,ty='bandpass')=>{const s=C.createBufferSource(),b=C.createBiquadFilter();s.buffer=rumore;b.type=ty;b.frequency.value=f;b.Q.value=q;s.connect(b);b.connect(env(a,d));s.start(t,Math.random()*.25,d+.05)},
-    os=(f0,f1,a,d,ty='sine')=>{const o=C.createOscillator();o.type=ty;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d*.7);o.connect(env(a,d));o.start(t);o.stop(t+d+.05)};
-  if(k==='B'){os(165,88,.95,.26);os(300,190,.25,.09);ns(900,.8,.25,.05)}else if(k==='S'){os(250,170,.4,.1);ns(1700,.7,.7,.07)}else{os(330,260,.16,.05);ns(2300,1,.22,.035)}
-  const j=k==='B'?.3:k==='S'?.42:.2;ns(8200,.8,j,k==='t'?.05:.12,'highpass');for(const f of[5230,6870,9110])os(f*(1+Math.random()*.01),f,j*.07,k==='t'?.05:.14,'triangle')}
-const GIRO=['Btt','BtS','Btt','BSS'],FORZA=[1,.62,.85];
-function suona(){const q=driving?car:me,d=hypot(BALLO[0]-q.x,BALLO[1]-q.z),vic=festa.length>0&&d<75;$('snd').classList.toggle('hide',!vic);if(!AC||AC.state!=='running')return;
-  const v=muto||!vic?0:.75*Math.pow(clamp(1-(d-5)/65,0,1),1.8);uscita.gain.setTargetAtTime(v,AC.currentTime,.08);
-  if(fianco)fianco.pan.setTargetAtTime(sin(wrap(atan2(BALLO[0]-q.x,-(BALLO[1]-q.z))-(driving?car.yaw+camOff:camYaw)))*min(.6,d/25),AC.currentTime,.1);
-  const n0=Math.ceil(festaT/TERZ);if(!v||terz===null||terz<n0||terz>n0+4)terz=n0;if(!v)return;
-  while(terz*TERZ<festaT+.13){const i=((terz%12)+12)%12,g=floor(i/3),k=GIRO[g][i%3],t=AC.currentTime+terz*TERZ-festaT;colpo(max(t,AC.currentTime),k,FORZA[i%3]*(.9+Math.random()*.15));if(g===3&&i%3===2)colpo(max(t,AC.currentTime)+TERZ/2,'t',.6);terz++}}
-function sndUi(){$('snd').textContent=muto?'Audio: no':'Audio: sì';$('snd').setAttribute('aria-pressed',String(!muto))}
-addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
+/* ---------- Musica: registrazione CC BY 3.0, piu' forte avvicinandosi ---------- */
+// Per usare una copia nel repository: caricare il file e scrivere qui 'pizzica.mp3'
+const BRANO='https://archive.org/download/jamendo-282058/01-1341218-Piccola%20Orchestra%20Popolare%20CANTODINIZIO-Pizzica%20di%20Cosimino.mp3';
+let au=null,muto=false,vicino=false,prova=0;try{muto=localStorage.getItem('rocca-muto')==='1'}catch(e){}
+function avvia(){if(!au){au=new Audio;au.preload='none';au.loop=true;au.volume=0;au.src=BRANO;au.onplaying=()=>{prova=0;sndUi()};au.onerror=()=>{au=null;prova=performance.now()+15000;sndUi()}}
+  const p=au.play();if(p)p.catch(()=>{});sndUi()}
+function suona(){const q=driving?car:me,d=hypot(BALLO[0]-q.x,BALLO[1]-q.z),v=festa.length>0&&d<(vicino?90:75);if(v!==vicino){vicino=v;$('snd').classList.toggle('hide',!v);sndUi()}
+  if(!v||muto){if(au&&!au.paused){au.volume=max(0,au.volume-.03);if(au.volume<=0){au.pause();sndUi()}}return}
+  if((!au||au.paused)&&performance.now()>prova){prova=performance.now()+2500;avvia()}
+  if(au)au.volume=clamp(au.volume+clamp(Math.pow(clamp(1-(d-6)/80,0,1),1.7)-au.volume,-.03,.03),0,1)}
+function sndUi(){const on=au&&!au.paused&&au.readyState>2;$('snd').textContent=muto?'Audio: no':'Audio: sì';$('snd').setAttribute('aria-pressed',String(!muto));$('brano').classList.toggle('hide',!(vicino&&on))}
+addEventListener('visibilitychange',()=>{if(au&&document.hidden)au.pause()});
 
 /* ---------- Mappe ---------- */
 function paint(c,s,lab){ // c già traslato: disegna in metri*s
@@ -1019,7 +1016,7 @@ cv.addEventListener('pointermove',e=>{
 const rel=e=>{if(e.pointerId===sid){sid=null;inp.x=inp.y=0;$('stick').classList.add('hide')}if(e.pointerId===lid)lid=null};
 for(const t of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(t,rel);
 for(const k of['gas','brake']){const b=$(k);b.addEventListener('pointerdown',e=>{e.preventDefault();inp[k]=1;b.setPointerCapture(e.pointerId)});for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>inp[k]=0)}
-$('jump').addEventListener('pointerdown',e=>{e.preventDefault();salta()});$('use').onclick=toggle;sndUi();$('snd').onclick=()=>{muto=!muto;try{localStorage.setItem('rocca-muto',muto?'1':'0')}catch(e){}sndUi();audioVia()};addEventListener('pointerup',()=>{if(playing&&AC&&AC.state!=='running'&&!document.hidden)AC.resume()});for(const b of document.querySelectorAll('#go2 [data-l]'))b.onclick=()=>vai(b.dataset.l);
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();salta()});$('use').onclick=toggle;sndUi();$('snd').onclick=()=>{muto=!muto;try{localStorage.setItem('rocca-muto',muto?'1':'0')}catch(e){}if(muto){if(au)au.pause()}else{prova=performance.now()+2500;avvia()}sndUi()};addEventListener('pointerup',()=>{if(playing&&vicino&&!muto&&(!au||au.paused))avvia()});for(const b of document.querySelectorAll('#go2 [data-l]'))b.onclick=()=>vai(b.dataset.l);
 const kn=e=>e.key.length===1?e.key.toLowerCase():e.key;
 addEventListener('keydown',e=>{keys[kn(e)]=1;if(playing&&!e.repeat){if(kn(e)==='e')toggle();if(e.key===' '){e.preventDefault();salta()}}});addEventListener('keyup',e=>keys[kn(e)]=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;inp.gas=inp.brake=0});
@@ -1034,7 +1031,7 @@ function begin(j){parse(j);
   if(areas.some(a=>a.k==='bed')){const b=blds.find(b=>b.id===PIN);if(b)b.skip=true}
   if(!roads.length)throw 0;initGL();models();build();prepMini();dpr=min(1.75,devicePixelRatio||1);size();
   if(blds.some(b=>b.id===6284932))vai('castello');else{const s=nearRoad(0,0,r=>r.car);goTo(s.x,s.z,true)}crowd();festaVia();
-  $('msg').textContent='Cammina con il pollice sinistro e guardati intorno con il destro. Sali sul SUV nero e scopri tutte le vie.';$('go').classList.remove('hide');$('go').onclick=()=>{$('start').remove();$('hud').classList.remove('hide');playing=true;camYaw=me.yaw;where();audioVia()};
+  $('msg').textContent='Cammina con il pollice sinistro e guardati intorno con il destro. Sali sul SUV nero e scopri tutte le vie.';$('go').classList.remove('hide');$('go').onclick=()=>{$('start').remove();$('hud').classList.remove('hide');playing=true;camYaw=me.yaw;where()};
   requestAnimationFrame(t=>{last=t;loop(t)})}
 (async()=>{
   if(!gl){$('msg').textContent='Questo browser non supporta WebGL, che serve per disegnare il paese. Prova con Chrome o Safari aggiornati.';return}
