@@ -755,12 +755,12 @@ function person(o){const c=k=>hex(o[k]),sk=c('skin'),top=c('top'),leg=c('leg'),h
   if(o.bag){loft(T,[[1.0,.17,.01,.01],[1.01,.17,.13,.07],[1.2,.18,.145,.085],[1.36,.165,.12,.06],[1.39,.16,.01,.01]],c('bag'),10);for(const s of[-1,1])T.box(s*.105,1.12,-.108,.03,.3,.014,MIXR(c('bag'),[0,0,0],.3))}
   if(o.purse){T.box(.23,.88,.02,.07,.2,.24,c('purse'));T.box(.2,1.08,.02,.012,.34,.014,c('purse'))}
   if(o.sash)loft(T,[[.965,0,.166*w,.124],[1.045,0,.164*w,.122]],c('sash'),12);if(o.sash)T.box(-.13,.86,-.09,.07,.17,.02,c('sash'));
-  const lg=o.skirt||o.gonna?sk:leg;loft(H,[[.03,0,.076,.082],[-.12,-.004,.076,.08],[-.3,0,.06,.064],[-.44,0,.05,.054]],lg);egg(H,0,-.42,-.004,.051,.05,.055,lg,8,5);
+  const lg=o.skirt||o.gonna?sk:leg;loft(H,[[.03,0,.076,.082],[-.12,-.004,.076,.08],[-.3,0,.06,.064],[-.44,0,.05,.054]],lg);egg(H,0,-.42,-.004,.051,.05,.055,lg,8,5);egg(H,0,.0,.004,.079,.085,.098,lg,10,6);
   const low=o.short?sk:lg;loft(S,[[.01,0,.05,.054],[-.12,.012,.052,.058],[-.28,.006,.04,.044],[-.38,0,.034,.04]],low);if(!o.short&&!o.skirt&&!o.gonna)loft(S,[[-.3,.004,.046,.052],[-.395,.004,.05,.056]],low);
   const sh=c('shoe');egg(S,0,-.405,-.035,.046,.05,.115,sh,10,6);S.box(0,-.482,-.035,.088,.026,.236,o.sole?hex(o.sole):MIXR(sh,[0,0,0],.4));
-  const sl=o.sleeve?c('sleeve'):top;loft(A,[[.05,0,.001,.001],[.04,0,.03,.033],[.01,0,.049,.054],[-.05,0,.052,.055],[-.16,0,.047,.05],[o.tee?-.17:-.29,0,.041,.043]],sl);if(o.tee)loft(A,[[-.16,0,.036,.038],[-.29,0,.034,.036]],sk);
+  const sl=o.sleeve?c('sleeve'):top;egg(A,0,-.016,0,.052,.052,.057,sl,9,6);egg(A,0,-.285,0,.036,.036,.038,o.tee?sk:sl,8,5);loft(A,[[.03,0,.001,.001],[.024,0,.03,.033],[0,0,.048,.054],[-.05,0,.052,.055],[-.16,0,.047,.05],[o.tee?-.17:-.29,0,.041,.043]],sl);if(o.tee)loft(A,[[-.16,0,.036,.038],[-.29,0,.034,.036]],sk);
   const fr=o.tee?sk:sl;loft(F,[[.02,0,.036,.038],[-.08,0,.037,.039],[-.21,0,.028,.03]],fr);egg(F,0,-.265,-.004,.022,.055,.034,sk,8,6);egg(F,0,-.245,-.036,.011,.028,.012,sk,6,4);
-  const ms=[T,H,S,A,F];if(o.gonna){const K=new Mesh,g=c('gonna'),d=MIXR(g,[0,0,0],.16),r=[[.13,0,.4,.39],[.19,0,.385,.375],[.45,0,.29,.275],[.75,0,.195,.165],[.99,0,.147,.112]];loft(K,r,(i,j)=>i===0?hex(o.hem||'#f2ece0'):j%2?g:d,18);ms.push(K)}const r=ms.map(upload);r.s=o.s||1;r.w=o.f?.168:.187;return r}
+  const ms=[T,H,S,A,F];if(o.gonna){const K=new Mesh,g=c('gonna'),d=MIXR(g,[0,0,0],.16),r=[[.13,0,.4,.39],[.19,0,.385,.375],[.45,0,.29,.275],[.75,0,.195,.165],[.99,0,.147,.112]];loft(K,r,(i,j)=>i===0?hex(o.hem||'#f2ece0'):j%2?g:d,18);ms.push(K)}const r=ms.map(upload);r.s=o.s||1;r.w=o.f?.163:.179;return r}
 function models(){let m=new Mesh;const G=-9000,gl2=hex('#101a22'),b=hex('#0c0d10'),mt=hex('#1b1c1f'),lt=[1,.99,.95],rd=hex('#a3151b'),ch=hex('#9aa0a6');
   // SUV compatto nero: 4,57 x 1,84 x 1,62 m, passo 2,65 m
   const Z=[-2.285,-2.26,-2.14,-1.9,-1.5,-1.05,-.3,.6,1.3,1.8,2.12,2.24,2.285],Wd=[.6,.7,.81,.875,.905,.915,.92,.92,.915,.89,.84,.77,.7],Yt=[.66,.74,.85,.925,.975,1.005,1.02,1.03,1.045,1.055,1.03,.98,.9],Yb=[.42,.36,.31,.27,.25,.24,.24,.24,.25,.28,.34,.4,.46];
@@ -894,11 +894,11 @@ function render(dt){
   for(const x of[-.82,.82])for(const z of[-1.327,1.327])D(mul(C,mul(mul(tr(x,.35,z),place(0,0,0,z<0?car.st:0)),rx(-car.roll))),mWheel);
   gl.uniformMatrix4fv(U.M,false,ID);drawGrass(tx,tz,ex,ez,yaw);gl.uniformMatrix4fv(U.M,false,ID);
   const man=(o,P)=>{const v=o.v,A=min(.62,v*.34),k=P.s,q=o.pose,B=mul(place(o.x,o.y+(o.h||0)+(.012+abs(cos(o.ph))*.028)*min(1,v)-.012,o.z,o.yaw),[k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]),br=v<.1?sin(last/900+o.x)*.03:0;
-    D(mul(B,rx(q?q.lean:-min(.12,v*.025))),P[0]);if(P[5]){const f=q&&q.flare||1;D(mul(B,[f,0,0,0,0,1,0,0,0,0,f,0,0,0,0,1]),P[5])}
+    const TT=mul(B,mul(tr(0,.93,0),mul(rx(q?q.lean:-min(.12,v*.025)),tr(0,-.93,0))));D(TT,P[0]);if(P[5]){const f=q&&q.flare||1;D(mul(B,[f,0,0,0,0,1,0,0,0,0,f,0,0,0,0,1]),P[5])}
     for(const s of[-1,1]){const p=o.ph+(s>0?PI:0),e=q&&q.f(s),h=e?e[0]:sin(p)*A,kn=e?e[1]:-(.05+max(0,cos(p))*A*1.7)*min(1,v*2),L=mul(B,mul(tr(s*.083,.905,0),rx(h)));D(L,P[1]);D(mul(L,mul(tr(0,-.42,0),rx(kn))),P[2]);
-      const U1=mul(B,mul(tr(s*P.w,1.395,0),mul(rx(e?e[2]:-sin(p)*A*.75+br),rz(s*(e?e[3]:.09)))));D(U1,P[3]);const Fa=mul(U1,mul(tr(0,-.285,0),mul(rx(e?e[4]:.14+A*(.55+.3*max(0,-sin(p)))),rz(s*(e?e[5]:0)))));D(Fa,P[4]);
+      const U1=mul(TT,mul(tr(s*P.w,1.395,0),mul(rx(e?e[2]:-sin(p)*A*.75+br),rz(s*(e?e[3]:.09)))));D(U1,P[3]);const Fa=mul(U1,mul(tr(0,-.285,0),mul(rx(e?e[4]:.14+A*(.55+.3*max(0,-sin(p)))),rz(s*(e?e[5]:0)))));D(Fa,P[4]);
       if(o.scarf&&s>0){const H=mul(Fa,tr(0,-.29,0)),a=sin(last/210+o.x);D(mul(tr(H[12],H[13],H[14]),mul(place(0,0,0,o.yaw+a*.5),rx(a*.6-.3))),mScarf)}}
-    if(o.att)D(mul(B,o.att()),o.am)};
+    if(o.att)D(mul(TT,o.att()),o.am)};
   if(me.h>0){const u=min(1,me.h*4);me.pose={lean:-.06*u,f:s=>[(s>0?.75:.15)*u,(s>0?-1.1:-.7)*u,.25*u,.09+.75*u,.5*u+.14,0]}}else me.pose=null;
   if(!driving&&camD>.9)man(me,hero);
   for(const o of npc)if(vis(o,ex,ez,yaw))man(o,folk[o.m]);
